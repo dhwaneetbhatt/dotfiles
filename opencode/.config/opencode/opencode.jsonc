@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "skills": ["~/.codex/skills/.system"],
+  "mcp": {
+    "servers": {
+      "openaiDeveloperDocs": {
+        "type": "remote",
+        "url": "https://developers.openai.com/mcp"
+      }
+    }
+  }
+}

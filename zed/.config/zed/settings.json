@@ -1,0 +1,49 @@
+// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+//
+// To see all of Zed's default settings without changing your
+// custom settings, run `zed: open default settings` from the
+// command palette (cmd-shift-p / ctrl-shift-p)
+{
+  "proxy": "",
+  "disable_ai": true,
+  "icon_theme": {
+    "mode": "system",
+    "light": "Zed (Default)",
+    "dark": "Zed (Default)"
+  },
+  "autosave": { "after_delay": { "milliseconds": 1000 } },
+  "project_panel": { "dock": "left" },
+  "git_panel": { "dock": "left" },
+  "outline_panel": { "dock": "left" },
+  "lsp": {
+    "jdtls": {
+      "settings": {
+        "java_home": "/Users/dhwaneet.bhatt/.asdf/installs/java/corretto-25.0.5.0.10"
+      }
+    }
+  },
+  "agent": {
+    "threads_sidebar": {
+      "position": "left"
+    },
+    "favorite_models": [],
+    "model_parameters": []
+  },
+  "buffer_font_family": "CommitMono",
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+    "anthropic_retention": false
+  },
+  "base_keymap": "VSCode",
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  "theme": {
+    "mode": "system",
+    "light": "One Light",
+    "dark": "One Dark",
+  },
+}
