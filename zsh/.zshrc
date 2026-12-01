@@ -1,116 +1,58 @@
-# OPENSPEC:START
-# OpenSpec shell completions configuration
-fpath=("$HOME/.oh-my-zsh/custom/completions" $fpath)
-autoload -Uz compinit
-compinit
-# OPENSPEC:END
-
-# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-# Initialization code that may require console input (password prompts, [y/n]
-# confirmations, etc.) must go above this block; everything else may go below.
+# Prompt preamble
+# Put anything that may ask for console input above the instant prompt.
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${USER}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${USER}.zsh"
 fi
 
-# --- 1. PRE-STARTUP PERFORMANCE ---
-# Periodically re-compile zcompdump to keep completion fast
-# This checks if the dump file is older than 24h
-ZSH_COMPDUMP="${ZSH_CACHE_DIR:-$HOME/.cache}/zcompdump-${HOST}-${ZSH_VERSION}"
-autoload -Uz compinit
-if [[ -n ${ZSH_COMPDUMP}(#qN.m-24) ]]; then
-  compinit -C
-else
-  compinit -d "$ZSH_COMPDUMP"
+# PATH and asdf
+# Older Homebrew asdf versions shipped a shell initializer.
+if [[ -n $HOMEBREW_PREFIX && -r "$HOMEBREW_PREFIX/opt/asdf/libexec/asdf.sh" ]]; then
+  source "$HOMEBREW_PREFIX/opt/asdf/libexec/asdf.sh"
 fi
 
-# --- 2. CORE OMZ SETUP ---
-export ZSH="$HOME/.oh-my-zsh"
-ZSH_THEME="powerlevel10k/powerlevel10k"
-
-# Performance flags for OMZ
-DISABLE_UNTRACKED_FILES_DIRTY="true"
-COMPLETION_WAITING_DOTS="true"
-
-# Only include internal OMZ plugins here. (tmux plugin removed: herdr is the
-# multiplexer now, so the omz tmux aliases/autostart are redundant and can nest
-# tmux inside herdr panes.)
-plugins=(git)
-
-# Load OMZ ONCE
-source $ZSH/oh-my-zsh.sh
-
-# --- 3. ASYNCHRONOUS / LATE LOADING ---
-# Load heavy UI plugins AFTER OMZ core
-source_if_exists() {
-    [[ -f "$1" ]] && source "$1"
-}
-
-# Syntax highlighting MUST be sourced last
-source_if_exists "$ZSH_CUSTOM/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
-source_if_exists "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
-
-# --- 4. LAZY-LOAD EXTERNAL TOOLS ---
-
-# Load ASDF fully at startup (Slower startup, but Node always works)
-if command -v brew >/dev/null 2>&1; then
-  asdf_script="$(brew --prefix asdf 2>/dev/null)/libexec/asdf.sh"
-  [[ -f "$asdf_script" ]] && . "$asdf_script"
-fi
-
-# FZF Integration (Fixed for Ctrl+R)
-# Instead of a function, we source the shell integration directly.
-# This is what enables Ctrl+R and Alt+C.
-export FZF_DEFAULT_COMMAND='fd --type f'
-export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-if [[ -f ~/.fzf.zsh ]]; then
-  source ~/.fzf.zsh
-elif command -v fzf >/dev/null 2>&1; then
-  # If ~/.fzf.zsh doesn't exist, use the modern brew-style init
-  eval "$(fzf --zsh)"
-fi
-
-# --- 5. PATH & ENVIRONMENT ---
-# Use typeset -U to ensure PATH remains unique (no duplicates)
 typeset -U path PATH
 path=(
   ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/bin}
   ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/sbin}
   ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/opt/curl/bin}
   ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/opt/unzip/bin}
-  $HOME/.asdf/shims
-  $HOME/.local/bin
-  $path
+  "${ASDF_DATA_DIR:-$HOME/.asdf}/shims"
+  "$HOME/.local/bin"
+  "${path[@]}"
 )
+if [[ $OSTYPE == darwin* && -d /opt/homebrew/opt/libpq/bin ]]; then
+  path[1,0]=/opt/homebrew/opt/libpq/bin
+fi
 
-# --- 6. SHELL HISTORY ---
+# Oh My Zsh and completions
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="powerlevel10k/powerlevel10k"
+DISABLE_UNTRACKED_FILES_DIRTY="true"
+COMPLETION_WAITING_DOTS="true"
+plugins=(git) # Herdr handles multiplexing.
+
+source "$ZSH/oh-my-zsh.sh"
+
+# History
 HISTFILE="$HOME/.zsh_history"
 HISTSIZE=50000
-SAVEHIST=50000 # 1,000,000 is overkill and can slow down some plugins
+SAVEHIST=50000
 HISTORY_IGNORE="(ls|cd|pwd|exit|cd ..|ls *)"
 
-# This hook prevents the ignored patterns from being saved to disk
+setopt EXTENDED_HISTORY SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE
+setopt HIST_REDUCE_BLANKS HIST_VERIFY
+
 zshaddhistory() {
-    emulate -L zsh
-    [[ ! $1 =~ $HISTORY_IGNORE ]]
+  emulate -L zsh
+  [[ ! $1 =~ $HISTORY_IGNORE ]]
 }
 
-setopt EXTENDED_HISTORY 
-setopt SHARE_HISTORY 
-setopt HIST_IGNORE_ALL_DUPS 
-setopt HIST_IGNORE_SPACE 
-setopt HIST_REDUCE_BLANKS 
-setopt HIST_VERIFY
-
-# --- 7. FUNCTIONS & ALIASES ---
-autoload -U add-zsh-hook
-
+# Aliases and functions
 alias zshconfig="nvim ~/.zshrc"
 alias reload="source ~/.zshrc"
 
-alias kiro='kiro-cli'
-
 git() {
-  if command -v git-sprout >/dev/null 2>&1 && [ "${1:-}" = worktree ] && [ "${2:-}" = add ]; then
+  if [[ ${1:-} == worktree && ${2:-} == add ]] && command -v git-sprout >/dev/null 2>&1; then
     shift 2
     command git sprout add "$@"
   else
@@ -118,11 +60,43 @@ git() {
   fi
 }
 
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+# Fuzzy finder and key bindings
+if (( $+commands[fd] )); then
+  export FZF_DEFAULT_COMMAND='fd --type f'
+elif (( $+commands[fdfind] )); then
+  export FZF_DEFAULT_COMMAND='fdfind --type f'
+fi
+if [[ -n ${FZF_DEFAULT_COMMAND-} ]]; then
+  export FZF_CTRL_T_COMMAND="${FZF_CTRL_T_COMMAND-$FZF_DEFAULT_COMMAND}"
+fi
+if [[ -f ~/.fzf.zsh ]]; then
+  source ~/.fzf.zsh
+elif (( $+commands[fzf] )); then
+  fzf_shell_dir=${commands[fzf]:A:h:h}/shell
+  # Older Debian packages ship the integration scripts as examples.
+  if [[ $OSTYPE == linux* && ${commands[fzf]:A} == /usr/bin/fzf && -d /usr/share/doc/fzf/examples ]]; then
+    fzf_shell_dir=/usr/share/doc/fzf/examples
+  fi
+  if [[ -r "$fzf_shell_dir/key-bindings.zsh" && -r "$fzf_shell_dir/completion.zsh" ]]; then
+    source "$fzf_shell_dir/key-bindings.zsh"
+    source "$fzf_shell_dir/completion.zsh"
+  elif fzf_init=$(fzf --zsh 2>/dev/null); then
+    eval "$fzf_init"
+  fi
+  unset fzf_init fzf_shell_dir
+fi
 
-# Load local secrets (gitignored)
+# Prompt settings
+[[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
+
+# Local environment
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
-[ -f ~/.claude-env ] && source ~/.claude-env
-# Added by Kiro CLI
-case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="${PATH:+$PATH:}$HOME/.local/bin" ;; esac
+[[ -f ~/.claude-env ]] && source ~/.claude-env
+
+# Editor plugins
+[[ -f "$ZSH_CUSTOM/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] &&
+  source "$ZSH_CUSTOM/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
+
+# Syntax highlighting must load after plugins that register ZLE widgets.
+[[ -f "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]] &&
+  source "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
